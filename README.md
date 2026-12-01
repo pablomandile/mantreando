@@ -35,6 +35,12 @@ Tests: `./vendor/bin/pest` (backend, sqlite :memory:) y `npm run test:js`
 - **PWA**: service worker a mano (`public/sw.js`) — assets cache-first,
   navegaciones network-first con fallback, Background Sync de la outbox con
   fallback universal de sincronizar al abrir.
+- **Tamaño de letra** (Ajustes → Apariencia): Pequeña 87,5 % · Normal 100 %
+  (default) · Grande 112,5 % sobre `<html>`. Fuente única en
+  `App\Enums\TextSize`; el servidor escribe `data-text-size` (cuenta → cookie
+  `text_size` → default), así que no hay parpadeo ni script inline. Siempre en
+  `%` y en `rem`: nada de `font-size` en px ni `text-[Npx]`, que no siguen la
+  elección. Los breakpoints no escalan: revisar desborde con los tres tamaños.
 
 ## Google OAuth
 

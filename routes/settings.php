@@ -5,6 +5,7 @@ use App\Http\Controllers\Settings\MalaPresetController;
 use App\Http\Controllers\Settings\PracticeSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\TextSizeController;
 use App\Http\Controllers\Settings\TimezoneController;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 });
+
+// Sin 'auth' a propósito: quien no llega a leer el login es quien más
+// necesita agrandar la letra. Sin sesión se guarda solo en la cookie.
+Route::put('settings/text-size', TextSizeController::class)->name('text-size.update');
 
 Route::get('.well-known/passkey-endpoints', function () {
     return response()->json([

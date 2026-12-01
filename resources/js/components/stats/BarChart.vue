@@ -311,12 +311,13 @@ const tooltipStyle = computed(() => {
 
 .viz-axis-label {
     fill: var(--viz-muted);
-    font-size: 10px;
+    /* rem y no px: sigue al tamaño de letra elegido en Ajustes. */
+    font-size: 0.625rem;
 }
 
 .viz-peak-label {
     fill: currentColor;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
 }
 </style>

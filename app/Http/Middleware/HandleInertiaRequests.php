@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\TextSize;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
 use Inertia\Middleware;
 use Inertia\Support\Header;
 use Symfony\Component\HttpFoundation\Response;
@@ -80,6 +82,9 @@ class HandleInertiaRequests extends Middleware
             ],
             'googleEnabled' => (bool) config('services.google.client_id'),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Lo resuelve HandleTextSize (cuenta → cookie → default).
+            'textSize' => fn () => View::shared('textSize', TextSize::default())->value,
+            'textSizes' => fn () => TextSize::options(),
         ];
     }
 }

@@ -2,6 +2,7 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { i18nVue } from 'laravel-vue-i18n';
 import { createApp, h } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
+import { initializeTextSize } from '@/composables/useTextSize';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
@@ -69,6 +70,10 @@ createInertiaApp({
 
 // This will set light / dark mode on page load...
 initializeTheme();
+
+// Tamaño de letra: re-aplica el de la cuenta tras login/logout (navegación
+// sin recarga, el <html> del servidor no se vuelve a pedir)...
+initializeTextSize();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();

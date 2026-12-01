@@ -306,5 +306,18 @@
     "Del :start al :end": "From :start to :end",
     "Guardado el :date": "Saved on :date",
     "Eliminar del historial": "Delete from history",
-    "¿Eliminar este retiro del historial? Se pierde todo lo guardado: notas, dedicaciones y el conteo de cada etapa.": "Delete this retreat from history? Everything saved is lost: notes, dedications, and each stage's count."
+    "¿Eliminar este retiro del historial? Se pierde todo lo guardado: notas, dedicaciones y el conteo de cada etapa.": "Delete this retreat from history? Everything saved is lost: notes, dedications, and each stage's count.",
+    "Tema": "Theme",
+    "Tamaño de letra": "Text size",
+    "tamaño de letra": "text size",
+    "Se guarda en tu cuenta y te sigue a otros dispositivos": "Saved to your account and follows you to other devices",
+    "Pequeña": "Small",
+    "Normal": "Normal",
+    "Grande": "Large",
+    "Entra más en pantalla.": "Fits more on screen.",
+    "El tamaño con el que viene la app.": "The size the app comes with.",
+    "Más fácil de leer. Entra menos en pantalla.": "Easier to read. Fits less on screen.",
+    "la que estás usando": "the one you're using",
+    "Om Mani Padme Hum · 108 cuentas": "Om Mani Padme Hum · 108 beads",
+    "Tamaño de letra actualizado.": "Text size updated."
 }

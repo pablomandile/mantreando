@@ -137,7 +137,7 @@ function destroy(deity: Deity): void {
                     />
                     <span
                         v-else
-                        class="flex size-12 shrink-0 items-center justify-center rounded-lg border border-dashed text-[10px] text-muted-foreground"
+                        class="flex size-12 shrink-0 items-center justify-center rounded-lg border border-dashed text-[0.625rem] text-muted-foreground"
                     >
                         {{ t('Sin imagen') }}
                     </span>

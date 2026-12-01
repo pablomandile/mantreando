@@ -1,3 +1,4 @@
+import type { TextSize, TextSizeOption } from '@/composables/useTextSize';
 import type { Auth } from '@/types/auth';
 
 // Extend ImportMeta interface for Vite...
@@ -19,6 +20,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            textSize: TextSize;
+            textSizes: TextSizeOption[];
             [key: string]: unknown;
         };
     }

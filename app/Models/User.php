@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\TextSize;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -30,6 +31,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $timezone IANA; toda lógica de "día" usa local_date del dispositivo
  * @property string $locale
  * @property string $theme
+ * @property TextSize $text_size
  * @property bool $is_admin publica mantras para todos y mantiene las recitaciones
  * @property array<string, mixed>|null $settings
  * @property-read string|null $avatar_url
@@ -58,6 +60,10 @@ class User extends Authenticatable implements PasskeyUser
      */
     protected $attributes = [
         'locale' => 'es',
+        // Sin esto un usuario recién creado tiene null hasta refrescarlo, y
+        // HandleTextSize espera un enum. Fuera de Fillable: se escribe con
+        // forceFill desde TextSizeController.
+        'text_size' => TextSize::DEFAULT,
     ];
 
     /**
@@ -91,6 +97,7 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'settings' => 'array',
             'is_admin' => 'boolean',
+            'text_size' => TextSize::class,
         ];
     }
 

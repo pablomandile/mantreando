@@ -107,6 +107,25 @@
     }
 }
 
+/*
+ * Tamaño de letra (Ajustes → Apariencia). El servidor escribe data-text-size
+ * en <html>; ver App\Enums\TextSize. SIEMPRE en %, nunca en px: en px pisaría
+ * el tamaño que la persona configuró en su navegador. El default va también
+ * en :root para las vistas sueltas sin el atributo (páginas de error).
+ */
+:root {
+    font-size: 100%;
+}
+html[data-text-size='small'] {
+    font-size: 87.5%;
+}
+html[data-text-size='normal'] {
+    font-size: 100%;
+}
+html[data-text-size='large'] {
+    font-size: 112.5%;
+}
+
 @layer utilities {
     body,
     html {

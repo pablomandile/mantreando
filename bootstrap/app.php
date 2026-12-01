@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\HandleTextSize;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,7 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        // text_size se lee como texto plano: no es un dato sensible y la
+        // escribe Cookie::forever desde TextSizeController.
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'text_size']);
 
         // La isla de práctica (mismo dominio) consume /api/v1 con la cookie
         // de sesión vía Sanctum; sin tokens hasta la etapa Capacitor.
@@ -29,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetLocale::class,
             HandleAppearance::class,
+            HandleTextSize::class, // antes que HandleInertiaRequests, que lo lee
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

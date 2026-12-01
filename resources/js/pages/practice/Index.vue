@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/vue3';
 import { trans as t } from 'laravel-vue-i18n';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import MalaStrand from '@/components/mala/MalaStrand.vue';
+import MantraImage from '@/components/practice/MantraImage.vue';
 import { useLiveQuery } from '@/composables/useLiveQuery';
 import { useMala } from '@/composables/useMala';
 import { usePracticeSync } from '@/composables/usePracticeSync';
@@ -667,7 +668,7 @@ onUnmounted(() => {
     <Head :title="t('Práctica')" />
 
     <!-- Contenedor de la práctica: llena el área bajo el header del panel -->
-    <div class="relative min-h-0 flex-1 overflow-hidden">
+    <div class="relative min-h-0 flex-1 overflow-hidden" data-practice-area>
         <!-- Velo con el color del mantra elegido (el mismo de su tarjeta).
              Primero en el DOM: queda detrás del mala y del texto. La opacidad
              hace el fondido al cambiar de mantra (background-image no anima). -->
@@ -818,10 +819,15 @@ onUnmounted(() => {
                  El tope en vh la achica en pantallas bajas y en apaisado: al
                  recortarse queda una franja centrada en la cara, no una
                  imagen aplastada, y el contador no se va de la pantalla. -->
-            <img
+            <!-- Tocarla la agranda (tapa header y texto, nunca el mala);
+                 deslizar sobre ella sigue moviendo el mala. -->
+            <MantraImage
                 v-if="mantra?.image_url"
                 :src="mantra.image_url"
-                alt=""
+                :alt="mantra.name"
+                :on-pointer-down="mala.onPointerDown"
+                :on-pointer-move="mala.onPointerMove"
+                :on-pointer-up="mala.onPointerUp"
                 class="max-h-[36vh] w-full max-w-[var(--serene-narrow)] shrink-0 rounded-xl object-cover object-[50%_20%]"
                 style="aspect-ratio: 4 / 5"
             />

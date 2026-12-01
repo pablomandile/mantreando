@@ -2,6 +2,7 @@
 import { X } from '@lucide/vue';
 import { trans as t } from 'laravel-vue-i18n';
 import { onBeforeUnmount, ref, watch } from 'vue';
+import { useCloseOnBack } from '@/composables/useCloseOnBack';
 
 /**
  * Una miniatura que al tocarla se ve en pantalla completa. Sin Dialog de
@@ -20,10 +21,12 @@ const props = defineProps<{
 }>();
 
 const open = ref(false);
+// El "atrás" del celular cierra la imagen en vez de irse de la página.
+const { show, hide } = useCloseOnBack(open);
 
 function onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
-        open.value = false;
+        hide();
     }
 }
 
@@ -56,16 +59,16 @@ onBeforeUnmount(() => {
         role="button"
         tabindex="0"
         class="cursor-zoom-in"
-        @click="open = true"
-        @keydown.enter="open = true"
-        @keydown.space.prevent="open = true"
+        @click="show"
+        @keydown.enter="show"
+        @keydown.space.prevent="show"
     />
 
     <Teleport to="body">
         <div
             v-if="open"
             class="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
-            @click.self="open = false"
+            @click.self="hide"
         >
             <img
                 :src="props.src"
@@ -76,7 +79,7 @@ onBeforeUnmount(() => {
                 type="button"
                 class="absolute top-4 right-4 inline-flex size-10 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
                 :aria-label="t('Cerrar')"
-                @click="open = false"
+                @click="hide"
             >
                 <X class="size-5" />
             </button>

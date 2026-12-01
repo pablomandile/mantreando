@@ -2,6 +2,7 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { i18nVue } from 'laravel-vue-i18n';
 import { createApp, h } from 'vue';
 import { initializeTheme } from '@/composables/useAppearance';
+import { initializeCloseOnBack } from '@/composables/useCloseOnBack';
 import { initializeTextSize } from '@/composables/useTextSize';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
@@ -11,6 +12,11 @@ import { initializeInstallPrompt } from '@/lib/install';
 import { initializePwa } from '@/lib/pwa';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+// ANTES de createInertiaApp: el "atrás" que cierra un overlay tiene que
+// llegarle a este listener antes que al de Inertia, que si no remonta la
+// página (y corta el mala). Ver useCloseOnBack.
+initializeCloseOnBack();
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

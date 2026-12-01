@@ -238,10 +238,19 @@ export function useMala(initialMode: MalaMode = 'assisted') {
         physics.pointerMove(event.clientY, event.timeStamp);
     }
 
-    function onPointerUp(event: PointerEvent): void {
+    /**
+     * Devuelve si el gesto fue un toque. Con `advanceOnTap: false` un toque
+     * no cuenta (modo asistido): lo usa la imagen del mantra, donde tocar
+     * significa "agrandar" pero deslizar sigue moviendo el mala.
+     */
+    function onPointerUp(
+        event: PointerEvent,
+        { advanceOnTap = true }: { advanceOnTap?: boolean } = {},
+    ): boolean {
         const result = physics.pointerUp(event.clientY, event.timeStamp);
 
         if (
+            advanceOnTap &&
             result === 'tap' &&
             mode.value === 'assisted' &&
             engine.advance(event.timeStamp)
@@ -251,6 +260,8 @@ export function useMala(initialMode: MalaMode = 'assisted') {
                 event.timeStamp,
             );
         }
+
+        return result === 'tap';
     }
 
     // ── API pública ─────────────────────────────────────────────────────────

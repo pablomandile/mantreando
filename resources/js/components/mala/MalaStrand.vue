@@ -111,6 +111,10 @@ const columnStyle = () => {
     width: calc(var(--pitch) * 2.5); /* lugar para la borla rotada */
     contain: layout;
     pointer-events: none; /* los gestos los captura la superficie */
+    /* Por delante de la zona serena de la práctica (z-10), donde la ficha
+       del mantra va de lado a lado por debajo de las cuentas; por detrás de
+       sus overlays (registrar, retomar, felicitación: z-20). */
+    z-index: 15;
 }
 
 /* Paletas de materiales (Etapa 8). --bead-texture (imagen propia) las tapa. */

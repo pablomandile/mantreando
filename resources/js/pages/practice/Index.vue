@@ -3,7 +3,7 @@ import { Head } from '@inertiajs/vue3';
 import { trans as t } from 'laravel-vue-i18n';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import MalaStrand from '@/components/mala/MalaStrand.vue';
-import MantraImage from '@/components/practice/MantraImage.vue';
+import MantraCard from '@/components/practice/MantraCard.vue';
 import { useLiveQuery } from '@/composables/useLiveQuery';
 import { useMala } from '@/composables/useMala';
 import { usePracticeSync } from '@/composables/usePracticeSync';
@@ -667,8 +667,15 @@ onUnmounted(() => {
 <template>
     <Head :title="t('Práctica')" />
 
-    <!-- Contenedor de la práctica: llena el área bajo el header del panel -->
-    <div class="relative min-h-0 flex-1 overflow-hidden" data-practice-area>
+    <!-- Contenedor de la práctica: llena el área bajo el header del panel.
+         contain:size hace que su contenido NO lo agrande: el layout tiene
+         min-h-svh pero no tope, así que sin esto una ficha alta estiraba la
+         página por debajo de la pantalla (y el contador quedaba afuera, sin
+         forma de scrollear: el mala se queda con los gestos). -->
+    <div
+        class="relative min-h-0 flex-1 overflow-hidden contain-size"
+        data-practice-area
+    >
         <!-- Velo con el color del mantra elegido (el mismo de su tarjeta).
              Primero en el DOM: queda detrás del mala y del texto. La opacidad
              hace el fondido al cambiar de mantra (background-image no anima). -->
@@ -694,27 +701,32 @@ onUnmounted(() => {
             :on-pointer-up="mala.onPointerUp"
         />
 
-        <!-- Zona serena a la izquierda (sobre la superficie de gestos).
-             El ancho ya no es un 60% plano: llega hasta donde empiezan las
-             cuentas. Las cuentas ocupan un pitch desde el borde derecho y el
-             pitch es alto/VISIBLE_BEADS (≈ 8.33vh), así que la reserva se
-             expresa en vh para que acompañe a la hebra en cualquier pantalla;
-             1.5rem es el aire entre el texto y las cuentas. Sobre 100vh la
-             cuenta queda holgada: el área de práctica es más baja que el
-             viewport (hay header), o sea que el pitch real es menor.
-             El texto del mantra usa TODO ese ancho — entra en menos líneas y
-             la columna deja de crecer hasta empujar el contador fuera de la
-             pantalla. Select e imagen se quedan angostos vía --serene-narrow,
-             que replica el 60% de antes. -->
+        <!-- Zona serena (sobre la superficie de gestos). Ocupa todo el ancho
+             porque la ficha del mantra va de lado a lado POR DETRÁS de las
+             cuentas (.mala-column tiene z-index mayor). Lo que no debe quedar
+             bajo las cuentas reserva a la derecha 8.5vh + 1.5rem desde el
+             borde: las cuentas ocupan un pitch y el pitch es
+             alto/VISIBLE_BEADS (≈ 8.33vh); sobre 100vh queda holgado porque
+             el área de práctica es más baja que el viewport (hay header).
+             El select se queda angosto vía --serene-narrow (el 60% de antes
+             en el celular; max-w-sm en pantallas anchas); el interruptor y
+             los botones usan todo el ancho libre, que en 320 px se partían en
+             dos renglones y le comían alto a la ficha.
+             Pantalla apaisada (celular acostado, pero también la compu): no
+             hay alto para apilar selector, ficha y contador (acostado, la
+             ficha quedaba en 0 px) y sobra ancho, así que pasa a dos
+             columnas: selector y contador a la izquierda, la ficha a todo el
+             alto a la derecha, por debajo de las cuentas. Va `landscape` y no
+             `landscape-touch` a propósito: acá sí se quiere en escritorio. -->
         <div
-            class="pointer-events-none relative z-10 flex h-full max-w-[calc(100%-8.5vh-1.5rem)] flex-col gap-5 p-5 [--serene-narrow:calc(60vw-2.5rem)] sm:max-w-sm sm:[--serene-narrow:none]"
+            class="pointer-events-none relative z-10 flex h-full flex-col gap-5 p-5 [--serene-narrow:calc(60vw-2.5rem)] sm:[--serene-narrow:24rem] landscape:grid landscape:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] landscape:grid-rows-[auto_minmax(0,1fr)] landscape:gap-x-5 landscape:gap-y-3 landscape:p-4"
         >
             <!-- Selector de mantra -->
             <div
-                class="pointer-events-auto max-w-[var(--serene-narrow)] space-y-2"
+                class="pointer-events-auto max-w-[calc(100%-8.5vh-0.25rem)] shrink-0 space-y-2 sm:max-w-sm landscape:col-start-1 landscape:row-start-1 landscape:max-w-none"
             >
                 <select
-                    class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                    class="w-full max-w-[var(--serene-narrow)] rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                     :aria-label="t('Elegí un mantra')"
                     @change="onMantraChange"
                 >
@@ -811,84 +823,63 @@ onUnmounted(() => {
                 </span>
             </div>
 
-            <!-- Imagen del buda: mismo ancho que el select (ambos son w-full
-                 de esta misma columna). Levemente vertical (4/5) y recortada
-                 un poco hacia arriba, como las miniaturas de la biblioteca:
-                 los thangkas son verticales y la cara está en el tercio
-                 superior, así que un ratio alto recorta menos el original.
-                 El tope en vh la achica en pantallas bajas y en apaisado: al
-                 recortarse queda una franja centrada en la cara, no una
-                 imagen aplastada, y el contador no se va de la pantalla. -->
-            <!-- Tocarla la agranda (tapa header y texto, nunca el mala);
-                 deslizar sobre ella sigue moviendo el mala. -->
-            <MantraImage
-                v-if="mantra?.image_url"
-                :src="mantra.image_url"
-                :alt="mantra.name"
-                :on-pointer-down="mala.onPointerDown"
-                :on-pointer-move="mala.onPointerMove"
-                :on-pointer-up="mala.onPointerUp"
-                class="max-h-[36vh] w-full max-w-[var(--serene-narrow)] shrink-0 rounded-xl object-cover object-[50%_20%]"
-                style="aspect-ratio: 4 / 5"
-            />
+            <template v-if="mantra">
+                <!-- La ficha: de frente el mantra, al tocarla gira y muestra la
+                     imagen. Base 50vh; en pantallas bajas cede el lugar (el
+                     contador nunca se achica) y si el texto no entra, la ficha
+                     lo achica lo justo (ver MantraCard). -->
+                <MantraCard
+                    :key="mantra.id"
+                    :name="mantra.name"
+                    :text="mantra.text"
+                    :transliteration="mantra.transliteration"
+                    :image-url="mantra.image_url"
+                    :text-class="mantraTextClass"
+                    :on-pointer-down="mala.onPointerDown"
+                    :on-pointer-move="mala.onPointerMove"
+                    :on-pointer-up="mala.onPointerUp"
+                    class="min-h-0 flex-[0_1_50vh] sm:max-w-xl landscape:col-start-2 landscape:row-span-2 landscape:row-start-1 landscape:max-w-none"
+                />
 
-            <!-- Mantra + contador -->
-            <div
-                v-if="mantra"
-                class="flex flex-1 flex-col justify-center gap-5"
-            >
-                <div>
-                    <p
-                        class="text-xs tracking-widest text-muted-foreground uppercase"
-                    >
-                        {{ mantra.name }}
-                    </p>
-                    <p
-                        class="mt-2 font-light whitespace-pre-line"
-                        :class="mantraTextClass"
-                    >
-                        {{ mantra.text }}
-                    </p>
-                    <p
-                        v-if="mantra.transliteration"
-                        class="mt-1 text-xs text-muted-foreground italic"
-                    >
-                        {{ mantra.transliteration }}
-                    </p>
-                </div>
-
-                <div>
-                    <p
-                        class="font-mono text-5xl font-extralight tabular-nums sm:text-6xl"
-                        aria-live="polite"
-                    >
-                        {{ mala.snapshot.value.count }}
-                    </p>
-                    <p
-                        v-if="followGoal"
-                        class="mt-1 text-xs text-muted-foreground"
-                    >
-                        {{ dailyProgressToday }} / {{ dailyGoalValue }}
-                        {{ t('del objetivo de hoy') }}
-                    </p>
-                    <p class="mt-1 text-xs text-muted-foreground">
-                        <template v-if="mala.snapshot.value.round > 0">
-                            {{ mala.snapshot.value.round }}
+                <!-- Contador: crece en el lugar que sobra, nunca se achica -->
+                <div
+                    class="flex flex-[1_0_auto] flex-col justify-center pr-[calc(8.5vh+0.25rem)] landscape:col-start-1 landscape:row-start-2 landscape:pr-0"
+                >
+                    <div>
+                        <p
+                            class="font-mono text-5xl font-extralight tabular-nums sm:text-6xl"
+                            aria-live="polite"
+                        >
+                            {{ mala.snapshot.value.count }}
+                        </p>
+                        <p
+                            v-if="followGoal"
+                            class="mt-1 text-xs text-muted-foreground"
+                        >
+                            {{ dailyProgressToday }} / {{ dailyGoalValue }}
+                            {{ t('del objetivo de hoy') }}
+                        </p>
+                        <p class="mt-1 text-xs text-muted-foreground">
+                            <template v-if="mala.snapshot.value.round > 0">
+                                {{ mala.snapshot.value.round }}
+                                {{
+                                    mala.snapshot.value.round === 1
+                                        ? t('mala completo')
+                                        : t('malas completos')
+                                }}
+                                ·
+                            </template>
                             {{
-                                mala.snapshot.value.round === 1
-                                    ? t('mala completo')
-                                    : t('malas completos')
+                                t(':count en esta sesión', {
+                                    count: String(
+                                        mala.snapshot.value.totalCount,
+                                    ),
+                                })
                             }}
-                            ·
-                        </template>
-                        {{
-                            t(':count en esta sesión', {
-                                count: String(mala.snapshot.value.totalCount),
-                            })
-                        }}
-                    </p>
+                        </p>
+                    </div>
                 </div>
-            </div>
+            </template>
 
             <p
                 v-else-if="!libraryReady"

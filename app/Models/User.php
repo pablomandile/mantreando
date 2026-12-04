@@ -33,6 +33,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $theme
  * @property TextSize $text_size
  * @property bool $is_admin publica mantras para todos y mantiene las recitaciones
+ * @property Carbon|null $last_seen_at última vez que usó la app (resolución de minutos, ver TrackLastSeen)
  * @property array<string, mixed>|null $settings
  * @property-read string|null $avatar_url
  * @property string|null $two_factor_secret
@@ -97,6 +98,7 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'settings' => 'array',
             'is_admin' => 'boolean',
+            'last_seen_at' => 'datetime',
             'text_size' => TextSize::class,
         ];
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\UsageController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\MantraController;
 use App\Http\Controllers\MantraFavoriteController;
@@ -105,6 +106,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('mantras/{mantra}/practice-settings', MantraPracticeSettingsController::class)->name('mantras.practice-settings');
 
     Route::get('stats', StatsController::class)->name('stats.index');
+
+    // Uso de la app por cuenta: solo el administrador.
+    Route::get('admin/usage', UsageController::class)->middleware('can:admin')->name('admin.usage');
 });
 
 require __DIR__.'/settings.php';

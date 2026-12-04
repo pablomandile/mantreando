@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     BookOpen,
     ChartColumn,
@@ -12,6 +12,7 @@ import {
     Star,
     Target,
     Tent,
+    Users,
 } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, onUnmounted } from 'vue';
@@ -106,6 +107,21 @@ const aboutNavItems = computed<NavItem[]>(() => [
     },
 ]);
 
+// Solo el administrador: la ruta igual lo exige (can:admin), esto solo evita
+// mostrarle al resto un ítem que le daría 403.
+const page = usePage();
+const adminNavItems = computed<NavItem[]>(() =>
+    page.props.auth?.user?.is_admin
+        ? [
+              {
+                  title: trans('Uso de la app'),
+                  href: '/admin/usage',
+                  icon: Users,
+              },
+          ]
+        : [],
+);
+
 const footerNavItems: NavItem[] = [];
 </script>
 
@@ -129,6 +145,12 @@ const footerNavItems: NavItem[] = [];
                 class="mt-4"
                 :items="customizationNavItems"
                 :label="trans('Personalización')"
+            />
+            <NavMain
+                v-if="adminNavItems.length > 0"
+                class="mt-4"
+                :items="adminNavItems"
+                :label="trans('Administración')"
             />
             <NavMain class="mt-2" :items="aboutNavItems" label="" />
         </SidebarContent>

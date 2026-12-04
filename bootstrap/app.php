@@ -4,6 +4,7 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandleTextSize;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\TrackLastSeen;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,10 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
 
         // El bootstrap del API también localiza contenido (mantras del sistema).
-        $middleware->api(append: [SetLocale::class]);
+        $middleware->api(append: [SetLocale::class, TrackLastSeen::class]);
 
         $middleware->web(append: [
             SetLocale::class,
+            TrackLastSeen::class, // para las estadísticas de uso del admin
             HandleAppearance::class,
             HandleTextSize::class, // antes que HandleInertiaRequests, que lo lee
             HandleInertiaRequests::class,

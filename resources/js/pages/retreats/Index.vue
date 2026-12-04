@@ -434,18 +434,34 @@ const savingToHistory = ref(false);
 
 /**
  * Guarda el retiro terminado en el historial. El servidor redirige a esa
- * pantalla si sale bien: no hace falta hacer nada más acá.
+ * pantalla si sale bien, y deja abierto un retiro nuevo de la misma deidad
+ * en cero: al volver, el watch de retreat.id vacía notas y dedicación.
+ *
+ * Las notas viajan en el mismo pedido en vez de forzar su autoguardado: una
+ * visita nueva de Inertia cancela la que está en vuelo, y lo último tipeado
+ * se perdería.
  */
 function saveToHistory(): void {
     if (props.retreat === null) {
         return;
     }
 
+    if (notesTimer !== null) {
+        clearTimeout(notesTimer);
+        notesTimer = null;
+    }
+
+    notesPending = false;
     savingToHistory.value = true;
     router.post(
         `/retreats/${props.retreat.id}/archive`,
-        {},
-        { onFinish: () => (savingToHistory.value = false) },
+        { notes: notes.value, local_date: getLocalDate() },
+        {
+            onError: () => {
+                notesPending = true;
+            },
+            onFinish: () => (savingToHistory.value = false),
+        },
     );
 }
 

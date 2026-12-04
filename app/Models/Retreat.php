@@ -13,9 +13,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * El retiro de aproximación de un usuario sobre una deidad.
  *
- * Hay una fila por (usuario, deidad) y se practica una por vez: la activa es
- * la que tiene is_active. Cambiar de deidad no borra nada, solo cambia cuál
- * está al frente.
+ * Por (usuario, deidad) hay a lo sumo un retiro EN CURSO (archived_on null)
+ * y cualquier cantidad ya guardados en el historial, que no se reabren. Se
+ * practica uno por vez: el activo es el que tiene is_active. Cambiar de
+ * deidad no borra nada, solo cambia cuál está al frente.
  *
  * @property int $id
  * @property int $user_id

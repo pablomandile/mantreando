@@ -61,16 +61,16 @@ class RetreatController
         DB::transaction(function () use ($user, $data, $today): void {
             $user->retreats()->where('is_active', true)->update(['is_active' => false]);
 
+            // Solo el retiro EN CURSO de esa deidad: los guardados en el
+            // historial no se reabren nunca. Si no hay uno en curso (primera
+            // vez, o el último ya se guardó) arranca uno nuevo, en cero.
             $retreat = $user->retreats()->firstOrCreate(
-                ['retreat_deity_id' => $data['retreat_deity_id']],
+                ['retreat_deity_id' => $data['retreat_deity_id'], 'archived_on' => null],
                 ['started_on' => $today, 'is_active' => true],
             );
 
             if (! $retreat->wasRecentlyCreated) {
-                // archived_on también se limpia: si no, un retiro guardado
-                // en el historial apareceria ahi Y como el activo a la vez
-                // en cuanto el usuario vuelve a elegir esa misma deidad.
-                $retreat->update(['is_active' => true, 'archived_on' => null]);
+                $retreat->update(['is_active' => true]);
             }
         });
 
@@ -213,21 +213,53 @@ class RetreatController
      * Guarda el retiro terminado en el historial. Terminar el conteo (cerrar
      * la última etapa) NO manda nada al historial por sí solo: hasta que el
      * usuario confirma acá, el retiro sigue siendo el activo y la pantalla de
-     * felicitaciones vuelve a aparecer cada vez que entra. Guardar lo saca de
-     * en medio (is_active en false) para que se pueda elegir otra deidad.
+     * felicitaciones vuelve a aparecer cada vez que entra.
+     *
+     * Lo guardado queda fijo en el historial, y en su lugar se abre un retiro
+     * nuevo de la misma deidad: contador en cero, notas y dedicación vacías.
+     * Así volver a esa deidad nunca reabre (ni saca del historial) lo que ya
+     * se guardó.
+     *
+     * Las notas pueden venir en el mismo pedido: se autoguardan con retardo,
+     * y lo último que se tipeó antes de tocar "Guardar datos" no puede
+     * depender de que ese envío llegue antes.
      */
     public function archive(Request $request, Retreat $retreat): RedirectResponse
     {
         Gate::authorize('update', $retreat);
 
+        if ($retreat->archived_on !== null) {
+            return redirect()->route('retreats.history');
+        }
+
         if ($retreat->completed_on === null) {
             return back()->withErrors(['retreat' => 'Este retiro todavía no está terminado.']);
         }
 
-        $retreat->update([
-            'archived_on' => $this->localDate($request),
-            'is_active' => false,
-        ]);
+        $data = $request->validate([
+            'notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
+            'local_date' => ['nullable', 'date_format:Y-m-d'],
+        ], [], ['notes' => 'notas']);
+
+        $today = $data['local_date'] ?? $this->localDate($request);
+
+        DB::transaction(function () use ($retreat, $data, $today): void {
+            // El nuevo toma el lugar del guardado: queda al frente solo si el
+            // guardado lo estaba, para no dejar dos activos.
+            $wasActive = $retreat->is_active;
+
+            $retreat->update([
+                ...array_intersect_key($data, ['notes' => true]),
+                'archived_on' => $today,
+                'is_active' => false,
+            ]);
+
+            $retreat->user->retreats()->create([
+                'retreat_deity_id' => $retreat->retreat_deity_id,
+                'started_on' => $today,
+                'is_active' => $wasActive,
+            ]);
+        });
 
         return redirect()->route('retreats.history');
     }

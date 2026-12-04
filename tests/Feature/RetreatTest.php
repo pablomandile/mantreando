@@ -289,25 +289,87 @@ test('un usuario no reinicia ni edita el retiro de otro', function () {
     expect($ajeno->fresh()->notes)->toBeNull();
 });
 
-test('volver a elegir una deidad archivada la saca del historial', function () {
+test('volver a elegir una deidad guardada no la saca del historial: arranca un retiro nuevo', function () {
     $deity = deityWithStages('Migtsema', [10]);
     $user = User::factory()->create();
-    $retreat = Retreat::factory()->ownedBy($user)->create([
+    $archived = Retreat::factory()->ownedBy($user)->create([
         'retreat_deity_id' => $deity->id,
         'completed_on' => '2026-08-01',
         'archived_on' => '2026-08-02',
         'is_active' => false,
+        'notes' => 'Lo que anoté',
     ]);
 
     $this->actingAs($user)->post('/retreats/activate', ['retreat_deity_id' => $deity->id]);
 
-    expect($retreat->fresh()->is_active)->toBeTrue()
-        ->and($retreat->fresh()->archived_on)->toBeNull();
+    expect($archived->fresh()->archived_on?->toDateString())->toBe('2026-08-02')
+        ->and($archived->fresh()->is_active)->toBeFalse()
+        ->and(Retreat::count())->toBe(2);
 
-    // Si no se limpiara, aparecería en las dos pantallas a la vez.
+    $this->actingAs($user)
+        ->get('/retreats')
+        ->assertInertia(fn (Assert $page) => $page
+            ->whereNot('retreat.id', $archived->id)
+            ->where('retreat.deity.name', 'Migtsema')
+            ->where('retreat.completed_on', null)
+            ->where('retreat.notes', null)
+            ->where('retreat.stages.0.count', 0)
+            ->etc());
+
     $this->actingAs($user)
         ->get('/retreats/history')
-        ->assertInertia(fn (Assert $page) => $page->count('retreats', 0));
+        ->assertInertia(fn (Assert $page) => $page
+            ->count('retreats', 1)
+            ->where('retreats.0.notes', 'Lo que anoté')
+            ->etc());
+});
+
+test('ir y volver de deidad despues de guardar no pierde el historial', function () {
+    // El caso que se reportó: terminar Vajrayoguini, guardar, pasar a otra
+    // deidad, volver, y que lo guardado siga en el historial.
+    $vajrayoguini = deityWithStages('Vajrayoguini', [10]);
+    $otra = deityWithStages('Heruka', [10]);
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/retreats/activate', ['retreat_deity_id' => $vajrayoguini->id]);
+    $retreat = Retreat::first();
+    $stage = $vajrayoguini->mantras()->first();
+
+    $this->actingAs($user)->patch("/retreats/{$retreat->id}/count", ['retreat_mantra_id' => $stage->id, 'count' => 12]);
+    $this->actingAs($user)->patch("/retreats/{$retreat->id}/stage", ['retreat_mantra_id' => $stage->id, 'completed' => true]);
+    $this->actingAs($user)->post("/retreats/{$retreat->id}/archive", ['notes' => 'Notas del retiro']);
+
+    $this->actingAs($user)->post('/retreats/activate', ['retreat_deity_id' => $otra->id]);
+    $this->actingAs($user)->post('/retreats/activate', ['retreat_deity_id' => $vajrayoguini->id]);
+
+    $this->actingAs($user)
+        ->get('/retreats/history')
+        ->assertInertia(fn (Assert $page) => $page
+            ->count('retreats', 1)
+            ->where('retreats.0.id', $retreat->id)
+            ->where('retreats.0.notes', 'Notas del retiro')
+            ->where('retreats.0.stages.0.count', 12)
+            ->etc());
+});
+
+test('la misma deidad puede quedar varias veces en el historial', function () {
+    $deity = deityWithStages('Migtsema', [10]);
+    $user = User::factory()->create();
+    $stage = $deity->mantras()->first();
+
+    foreach (['Primera vez', 'Segunda vez'] as $notes) {
+        $this->actingAs($user)->post('/retreats/activate', ['retreat_deity_id' => $deity->id]);
+        $retreat = $user->retreats()->where('is_active', true)->first();
+        $this->actingAs($user)->patch("/retreats/{$retreat->id}/stage", ['retreat_mantra_id' => $stage->id, 'completed' => true]);
+        $this->actingAs($user)->post("/retreats/{$retreat->id}/archive", ['notes' => $notes]);
+    }
+
+    $this->actingAs($user)
+        ->get('/retreats/history')
+        ->assertInertia(fn (Assert $page) => $page->count('retreats', 2)->etc());
+
+    // Y uno solo en curso, el nuevo, en cero.
+    expect($user->retreats()->whereNull('archived_on')->count())->toBe(1);
 });
 
 test('el conteo guarda la fecha de la primera y la ultima cuenta', function () {
@@ -389,7 +451,61 @@ test('terminar todas las etapas no lo manda solo al historial', function () {
             ->etc());
 });
 
-test('guardar el retiro terminado lo archiva y lo saca de la pantalla activa', function () {
+test('guardar el retiro terminado lo archiva y deja la misma deidad en cero, sin textos', function () {
+    $deity = deityWithStages('Migtsema', [10]);
+    $user = User::factory()->create();
+    $retreat = Retreat::factory()->ownedBy($user)->create([
+        'retreat_deity_id' => $deity->id,
+        'completed_on' => '2026-09-01',
+        'notes' => 'Notas viejas',
+        'dedications' => 'Dedicacion',
+    ]);
+    RetreatProgress::create([
+        'retreat_id' => $retreat->id,
+        'retreat_mantra_id' => $deity->mantras()->first()->id,
+        'count' => 10,
+        'completed_on' => '2026-09-01',
+    ]);
+
+    $this->actingAs($user)
+        ->post("/retreats/{$retreat->id}/archive", ['local_date' => '2026-09-02'])
+        ->assertRedirect('/retreats/history');
+
+    expect($retreat->fresh()->archived_on?->toDateString())->toBe('2026-09-02')
+        ->and($retreat->fresh()->is_active)->toBeFalse()
+        // Lo guardado queda como estaba.
+        ->and($retreat->fresh()->notes)->toBe('Notas viejas')
+        ->and($retreat->progress()->first()->count)->toBe(10);
+
+    $this->actingAs($user)
+        ->get('/retreats')
+        ->assertInertia(fn (Assert $page) => $page
+            ->whereNot('retreat.id', $retreat->id)
+            ->where('retreat.deity.name', 'Migtsema')
+            ->where('retreat.started_on', '2026-09-02')
+            ->where('retreat.completed_on', null)
+            ->where('retreat.notes', null)
+            ->where('retreat.dedications', null)
+            ->where('retreat.stages.0.count', 0)
+            ->where('retreat.stages.0.completed_on', null)
+            ->etc());
+});
+
+test('guardar toma las ultimas notas que vienen en el pedido', function () {
+    $deity = deityWithStages('Migtsema', [10]);
+    $user = User::factory()->create();
+    $retreat = Retreat::factory()->ownedBy($user)->create([
+        'retreat_deity_id' => $deity->id,
+        'completed_on' => '2026-09-01',
+        'notes' => 'Borrador',
+    ]);
+
+    $this->actingAs($user)->post("/retreats/{$retreat->id}/archive", ['notes' => 'Version final']);
+
+    expect($retreat->fresh()->notes)->toBe('Version final');
+});
+
+test('guardar dos veces no duplica el retiro nuevo', function () {
     $deity = deityWithStages('Migtsema', [10]);
     $user = User::factory()->create();
     $retreat = Retreat::factory()->ownedBy($user)->create([
@@ -397,16 +513,11 @@ test('guardar el retiro terminado lo archiva y lo saca de la pantalla activa', f
         'completed_on' => '2026-09-01',
     ]);
 
-    $this->actingAs($user)
-        ->post("/retreats/{$retreat->id}/archive")
-        ->assertRedirect('/retreats/history');
+    $this->actingAs($user)->post("/retreats/{$retreat->id}/archive");
+    $this->actingAs($user)->post("/retreats/{$retreat->id}/archive")->assertRedirect('/retreats/history');
 
-    expect($retreat->fresh()->archived_on)->not->toBeNull()
-        ->and($retreat->fresh()->is_active)->toBeFalse();
-
-    $this->actingAs($user)
-        ->get('/retreats')
-        ->assertInertia(fn (Assert $page) => $page->where('retreat', null)->etc());
+    expect(Retreat::count())->toBe(2)
+        ->and($user->retreats()->where('is_active', true)->count())->toBe(1);
 });
 
 test('no se puede archivar un retiro sin terminar', function () {

@@ -171,7 +171,10 @@ const DARK = { color: '#e2c497', opacity: 0.075 };
 // Tarjetas (la ficha del mantra en la práctica): mosaico más chico y de otra
 // proporción, para que no "rime" con el del fondo que se ve alrededor, y
 // símbolos más chicos. Un poco más tenue: ahí encima va el texto del mantra.
-const CARD = { w: 330, h: 250, rounds: 1, minSize: 24, maxSize: 38, seed: 21 };
+// Símbolos al doble de los primeros (eran 24–38): el mosaico creció lo justo
+// para que entren los ocho sin pisarse y se vean unos cinco por ficha en el
+// celular.
+const CARD = { w: 460, h: 350, rounds: 1, minSize: 48, maxSize: 76, seed: 21 };
 const CARD_LIGHT = { color: '#9c7243', opacity: 0.11 };
 const CARD_DARK = { color: '#e2c497', opacity: 0.07 };
 

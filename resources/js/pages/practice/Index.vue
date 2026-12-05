@@ -2,6 +2,8 @@
 import { Head } from '@inertiajs/vue3';
 import { trans as t } from 'laravel-vue-i18n';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import ImageSelect from '@/components/ImageSelect.vue';
+import type { ImageSelectOption } from '@/components/ImageSelect.vue';
 import MalaStrand from '@/components/mala/MalaStrand.vue';
 import MantraCard from '@/components/practice/MantraCard.vue';
 import { useLiveQuery } from '@/composables/useLiveQuery';
@@ -335,11 +337,21 @@ async function switchMantra(mantraId: number): Promise<void> {
     await startSession(mantraId, null);
 }
 
-function onMantraChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+// Opciones del desplegable: la miniatura si ya viene (lo cacheado antes de
+// que existiera no la trae, y ahí sirve la imagen entera) y la categoría.
+const mantraOptions = computed<ImageSelectOption[]>(() =>
+    mantras.value.map((item) => ({
+        id: item.id,
+        name: item.name,
+        image: item.image_thumb_url ?? item.image_url,
+        color: item.color,
+        hint: item.category?.name ?? null,
+    })),
+);
 
-    if (value) {
-        void switchMantra(Number(value));
+function onMantraChange(mantraId: number): void {
+    if (mantraId !== selectedId.value) {
+        void switchMantra(mantraId);
     }
 }
 
@@ -725,25 +737,16 @@ onUnmounted(() => {
             <div
                 class="pointer-events-auto max-w-[calc(100%-8.5vh-0.25rem)] shrink-0 space-y-2 sm:max-w-sm landscape:col-start-1 landscape:row-start-1 landscape:max-w-none"
             >
-                <select
-                    class="w-full max-w-[var(--serene-narrow)] rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                <ImageSelect
+                    class="max-w-[var(--serene-narrow)]"
+                    :options="mantraOptions"
+                    :model-value="selectedId"
                     :aria-label="t('Elegí un mantra')"
-                    @change="onMantraChange"
-                >
-                    <option value="" disabled :selected="selectedId === null">
-                        {{
-                            libraryReady ? t('Elegí un mantra') : t('Cargando…')
-                        }}
-                    </option>
-                    <option
-                        v-for="item in mantras"
-                        :key="item.id"
-                        :value="item.id"
-                        :selected="item.id === selectedId"
-                    >
-                        {{ item.name }}
-                    </option>
-                </select>
+                    :placeholder="
+                        libraryReady ? t('Elegí un mantra') : t('Cargando…')
+                    "
+                    @update:model-value="onMantraChange"
+                />
 
                 <!-- Objetivo o cuenta libre (con mantra elegido) -->
                 <div

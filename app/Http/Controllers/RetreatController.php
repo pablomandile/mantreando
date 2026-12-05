@@ -313,7 +313,7 @@ class RetreatController
     /**
      * El catálogo de deidades para el selector.
      *
-     * @return list<array{id: int, name: string, image_url: string|null, stages: int}>
+     * @return list<array{id: int, name: string, image_url: string|null, color: string|null, stages: int}>
      */
     private function deityOptions(): array
     {
@@ -325,6 +325,8 @@ class RetreatController
                 'id' => $deity->id,
                 'name' => $deity->name,
                 'image_url' => $deity->image_url,
+                // El color del círculo con la inicial, si no hay imagen.
+                'color' => $deity->color?->value,
                 'stages' => $deity->mantras_count ?? 0,
             ])
             ->all();

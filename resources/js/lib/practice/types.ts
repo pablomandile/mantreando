@@ -21,6 +21,8 @@ export interface CachedMantra {
     description: string | null;
     benefits: string | null;
     image_url: string | null;
+    /** Opcional: lo cacheado antes de que existiera no lo trae. */
+    image_thumb_url?: string | null;
     color: string | null;
     category: {
         id: number;

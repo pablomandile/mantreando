@@ -14,6 +14,8 @@ import {
 import { trans as t } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ImageLightbox from '@/components/ImageLightbox.vue';
+import ImageSelect from '@/components/ImageSelect.vue';
+import type { ImageSelectOption } from '@/components/ImageSelect.vue';
 import Abacus from '@/components/retreats/Abacus.vue';
 import Confetti from '@/components/retreats/Confetti.vue';
 import ResetRetreatDialog from '@/components/retreats/ResetRetreatDialog.vue';
@@ -24,6 +26,7 @@ interface DeityOption {
     id: number;
     name: string;
     image_url: string | null;
+    color: string | null;
     stages: number;
 }
 
@@ -404,11 +407,23 @@ function activate(deityId: number): void {
     );
 }
 
-function onDeityChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+// Opciones del desplegable, con la imagen de cada deidad y sus etapas.
+const deityOptions = computed<ImageSelectOption[]>(() =>
+    props.deities.map((deity) => ({
+        id: deity.id,
+        name: deity.name,
+        image: deity.image_url,
+        color: deity.color,
+        hint:
+            deity.stages === 1
+                ? t('1 etapa')
+                : t(':count etapas', { count: String(deity.stages) }),
+    })),
+);
 
-    if (value) {
-        activate(Number(value));
+function onDeityChange(deityId: number): void {
+    if (deityId !== props.retreat?.deity.id) {
+        activate(deityId);
     }
 }
 
@@ -499,9 +514,6 @@ function onReset(): void {
 }
 
 const dismissed = ref(false);
-
-const selectClass =
-    'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-xs focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none';
 </script>
 
 <template>
@@ -601,21 +613,13 @@ const selectClass =
                 <label for="deity" class="text-sm font-medium">
                     {{ t('Deidad') }}
                 </label>
-                <select
+                <ImageSelect
                     id="deity"
-                    :class="selectClass"
+                    :options="deityOptions"
+                    :model-value="retreat.deity.id"
                     :disabled="switching"
-                    @change="onDeityChange"
-                >
-                    <option
-                        v-for="deity in deities"
-                        :key="deity.id"
-                        :value="deity.id"
-                        :selected="deity.id === retreat.deity.id"
-                    >
-                        {{ deity.name }}
-                    </option>
-                </select>
+                    @update:model-value="onDeityChange"
+                />
             </div>
 
             <div

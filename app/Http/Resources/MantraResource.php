@@ -29,6 +29,10 @@ class MantraResource extends JsonResource
             'description' => $this->resource->localized('description'),
             'benefits' => $this->resource->localized('benefits'),
             'image_url' => $this->image_url,
+            // Para el desplegable de la práctica, que la muestra en un círculo
+            // de 40 px: bajar la imagen entera por cada opción sería un gasto
+            // inútil (y sin conexión, más cache que llenar).
+            'image_thumb_url' => $this->image_thumb_url,
             'color' => $this->color?->value,
             'category' => $this->whenLoaded('category', fn () => [
                 'id' => $this->category->id,

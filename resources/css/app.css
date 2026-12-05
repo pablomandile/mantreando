@@ -2,6 +2,10 @@
 
 @import 'tw-animate-css';
 
+/* Los ocho símbolos auspiciosos del fondo (--auspicious). Generado: ver
+   resources/images/generar-simbolos.mjs. */
+@import './simbolos.css';
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
@@ -292,6 +296,22 @@ html[data-text-size='large'] {
         background-image: var(--app-backdrop);
         background-repeat: no-repeat;
         background-attachment: fixed;
+    }
+
+    /* Encima del degradado, los ocho símbolos auspiciosos en mosaico, muy
+       tenues. También fijos al viewport, así el panel y el body empalman sin
+       salto. El menú lateral queda solo con el degradado: es texto chico y
+       angosto, y ahí el dibujo estorbaría más de lo que adorna. */
+    /* Ojo: --app-backdrop son TRES degradados, así que hay cuatro capas, y
+       repeat/size van uno por capa. Con listas más cortas el navegador las
+       repite en ciclo y el segundo degradado sale en baldosas (se ven cortes
+       rectos cada 560x500). Si cambia la cantidad de degradados, acá también. */
+    body,
+    [data-slot='sidebar-inset'],
+    [data-slot='auth-backdrop'] {
+        background-image: var(--auspicious), var(--app-backdrop);
+        background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+        background-size: var(--auspicious-size), auto, auto, auto;
     }
 }
 

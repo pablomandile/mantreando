@@ -234,6 +234,16 @@ function onCancel(event: PointerEvent): void {
     transform: rotateY(180deg);
 }
 
+/* El frente lleva los símbolos auspiciosos, más chicos y tenues que los del
+   fondo (ver resources/images/generar-simbolos.mjs). Solo background-image:
+   el color translúcido lo sigue poniendo bg-background/75. El dorso no: es la
+   foto entera. */
+.mantra-card-face:not(.mantra-card-back) {
+    background-image: var(--auspicious-card);
+    background-size: var(--auspicious-card-size);
+    background-repeat: repeat;
+}
+
 .mantra-card[data-flipped] .mantra-card-inner {
     transform: rotateY(180deg);
 }

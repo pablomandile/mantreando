@@ -168,18 +168,30 @@ const TILE = { w: 560, h: 500, rounds: 2, minSize: 38, maxSize: 66, seed: 108 };
 const LIGHT = { color: '#9c7243', opacity: 0.13 };
 const DARK = { color: '#e2c497', opacity: 0.075 };
 
+// Tarjetas (la ficha del mantra en la práctica): mosaico más chico y de otra
+// proporción, para que no "rime" con el del fondo que se ve alrededor, y
+// símbolos más chicos. Un poco más tenue: ahí encima va el texto del mantra.
+const CARD = { w: 330, h: 250, rounds: 1, minSize: 24, maxSize: 38, seed: 21 };
+const CARD_LIGHT = { color: '#9c7243', opacity: 0.11 };
+const CARD_DARK = { color: '#e2c497', opacity: 0.07 };
+
 const result = tile(TILE);
+const card = tile(CARD);
 
 const css = `/* GENERADO por resources/images/generar-simbolos.mjs: no editar a mano.
-   Los ocho símbolos auspiciosos, en mosaico, detrás del contenido (ver el
-   fondo de la app en app.css). */
+   Los ocho símbolos auspiciosos, en mosaico: --auspicious detrás del
+   contenido (ver el fondo de la app en app.css) y --auspicious-card en la
+   ficha del mantra (components/practice/MantraCard.vue). */
 :root {
     --auspicious: ${uri(svg(TILE.w, TILE.h, result.body, LIGHT.color, LIGHT.opacity))};
     --auspicious-size: ${TILE.w}px ${TILE.h}px;
+    --auspicious-card: ${uri(svg(CARD.w, CARD.h, card.body, CARD_LIGHT.color, CARD_LIGHT.opacity))};
+    --auspicious-card-size: ${CARD.w}px ${CARD.h}px;
 }
 
 .dark {
     --auspicious: ${uri(svg(TILE.w, TILE.h, result.body, DARK.color, DARK.opacity))};
+    --auspicious-card: ${uri(svg(CARD.w, CARD.h, card.body, CARD_DARK.color, CARD_DARK.opacity))};
 }
 `;
 
@@ -198,5 +210,5 @@ if (process.argv[2]) {
 }
 
 console.log(
-    `símbolos ubicados: ${result.placed}/${result.wanted}, css: ${css.length} bytes`,
+    `fondo: ${result.placed}/${result.wanted}, tarjeta: ${card.placed}/${card.wanted}, css: ${css.length} bytes`,
 );

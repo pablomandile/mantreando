@@ -347,5 +347,10 @@
     "Alta :date": "Joined :date",
     "con Google": "with Google",
     "última práctica :date": "last practice :date",
-    "todavía no practicó": "hasn't practiced yet"
+    "todavía no practicó": "hasn't practiced yet",
+    "Editar notas": "Edit notes",
+    "Notas guardadas.": "Notes saved.",
+    "No se pudieron guardar las notas.": "The notes could not be saved.",
+    "Sin notas.": "No notes.",
+    "Lo que quieras recordar de este retiro…": "Anything you want to remember about this retreat…"
 }

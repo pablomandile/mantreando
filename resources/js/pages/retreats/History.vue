@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ArrowLeft, Check, ChevronDown, Trash2 } from '@lucide/vue';
+import { ArrowLeft, Check, ChevronDown, Pencil, Trash2 } from '@lucide/vue';
 import { trans as t } from 'laravel-vue-i18n';
 import { reactive, ref } from 'vue';
+import { toast } from 'vue-sonner';
 import ImageLightbox from '@/components/ImageLightbox.vue';
+import { Button } from '@/components/ui/button';
 
 interface Stage {
     id: number;
@@ -76,6 +78,48 @@ function toggle(set: Set<number>, id: number): void {
         set.add(id);
     }
 }
+
+// ── Editar notas ────────────────────────────────────────────────────────────
+// Un retiro guardado queda fijo, salvo sus notas: se le puede agregar algo
+// después. A mano con el lápiz y Guardar (no autoguardado como durante el
+// retiro), y de a una tarjeta por vez para no perder un borrador al abrir otra.
+const editingNotes = ref<number | null>(null);
+const notesDraft = ref('');
+const savingNotes = ref(false);
+
+function startEditingNotes(entry: HistoryEntry): void {
+    notesDraft.value = entry.notes ?? '';
+    editingNotes.value = entry.id;
+}
+
+function cancelEditingNotes(): void {
+    editingNotes.value = null;
+}
+
+function saveNotes(entry: HistoryEntry): void {
+    savingNotes.value = true;
+    router.patch(
+        `/retreats/${entry.id}`,
+        { notes: notesDraft.value },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                editingNotes.value = null;
+                toast.success(t('Notas guardadas.'));
+            },
+            onError: () => {
+                toast.error(t('No se pudieron guardar las notas.'));
+            },
+            onFinish: () => {
+                savingNotes.value = false;
+            },
+        },
+    );
+}
+
+const textareaClass =
+    'flex min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none';
 
 const deleting = ref<number | null>(null);
 
@@ -202,11 +246,63 @@ function destroy(entry: HistoryEntry): void {
                     </li>
                 </ol>
 
-                <div v-if="entry.notes" class="space-y-1">
-                    <h3 class="text-xs font-medium text-muted-foreground">
-                        {{ t('Notas') }}
-                    </h3>
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-medium text-muted-foreground">
+                            {{ t('Notas') }}
+                        </h3>
+                        <button
+                            v-if="editingNotes !== entry.id"
+                            type="button"
+                            :disabled="editingNotes !== null"
+                            class="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+                            :aria-label="t('Editar notas')"
+                            :title="t('Editar notas')"
+                            data-test="edit-notes"
+                            @click="startEditingNotes(entry)"
+                        >
+                            <Pencil class="size-4" />
+                        </button>
+                    </div>
+
+                    <template v-if="editingNotes === entry.id">
+                        <textarea
+                            v-model="notesDraft"
+                            :class="textareaClass"
+                            rows="10"
+                            :aria-label="t('Notas')"
+                            :placeholder="
+                                t('Lo que quieras recordar de este retiro…')
+                            "
+                        />
+                        <div class="flex gap-2">
+                            <Button
+                                size="sm"
+                                :disabled="savingNotes"
+                                @click="saveNotes(entry)"
+                            >
+                                {{ t('Guardar') }}
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                :disabled="savingNotes"
+                                @click="cancelEditingNotes"
+                            >
+                                {{ t('Cancelar') }}
+                            </Button>
+                        </div>
+                    </template>
+
                     <p
+                        v-else-if="!entry.notes"
+                        class="text-sm text-muted-foreground"
+                    >
+                        {{ t('Sin notas.') }}
+                    </p>
+
+                    <p
+                        v-else
                         class="text-sm leading-relaxed whitespace-pre-line"
                         :class="{
                             'line-clamp-3': !expandedNotes.has(entry.id),
@@ -215,7 +311,11 @@ function destroy(entry: HistoryEntry): void {
                         {{ entry.notes }}
                     </p>
                     <button
-                        v-if="isLong(entry.notes)"
+                        v-if="
+                            editingNotes !== entry.id &&
+                            entry.notes &&
+                            isLong(entry.notes)
+                        "
                         type="button"
                         class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                         @click="toggle(expandedNotes, entry.id)"

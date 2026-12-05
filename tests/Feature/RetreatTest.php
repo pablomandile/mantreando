@@ -560,6 +560,53 @@ test('el historial trae los retiros guardados, con sus datos', function () {
             ->etc());
 });
 
+test('las notas de un retiro guardado se pueden editar sin sacarlo del historial', function () {
+    $deity = deityWithStages('Migtsema', [10]);
+    $user = User::factory()->create();
+    $retreat = Retreat::factory()->ownedBy($user)->create([
+        'retreat_deity_id' => $deity->id,
+        'completed_on' => '2026-09-01',
+        'archived_on' => '2026-09-02',
+        'is_active' => false,
+        'notes' => 'Lo de entonces',
+        'dedications' => 'Dedicacion',
+    ]);
+
+    $this->actingAs($user)
+        ->patch("/retreats/{$retreat->id}", ['notes' => "Lo de entonces\nY algo que agrego hoy"])
+        ->assertSessionHasNoErrors();
+
+    $fresh = $retreat->fresh();
+    expect($fresh->notes)->toBe("Lo de entonces\nY algo que agrego hoy")
+        ->and($fresh->dedications)->toBe('Dedicacion')
+        ->and($fresh->archived_on?->toDateString())->toBe('2026-09-02')
+        ->and($fresh->is_active)->toBeFalse();
+
+    $this->actingAs($user)
+        ->get('/retreats/history')
+        ->assertInertia(fn (Assert $page) => $page
+            ->count('retreats', 1)
+            ->where('retreats.0.notes', "Lo de entonces\nY algo que agrego hoy")
+            ->etc());
+});
+
+test('un usuario no edita las notas del historial de otro', function () {
+    $deity = deityWithStages('Migtsema', [10]);
+    $retreat = Retreat::factory()->create([
+        'retreat_deity_id' => $deity->id,
+        'completed_on' => '2026-09-01',
+        'archived_on' => '2026-09-02',
+        'is_active' => false,
+        'notes' => 'Ajenas',
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->patch("/retreats/{$retreat->id}", ['notes' => 'Pisadas'])
+        ->assertForbidden();
+
+    expect($retreat->fresh()->notes)->toBe('Ajenas');
+});
+
 test('se puede borrar un retiro del historial', function () {
     $deity = deityWithStages('Migtsema', [10]);
     $user = User::factory()->create();
